@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stops and removes the wslc infrastructure containers created by start-infra-wslc.sh.
+# Stops and removes the infrastructure containers created by start-infra-wslc.sh (wslc.exe, podman, or docker).
 # Usage: ./stop-infra-wslc.sh [-v|--volumes]
 set -euo pipefail
 
@@ -20,27 +20,31 @@ for arg in "$@"; do
 done
 
 if command -v wslc.exe >/dev/null 2>&1; then
-  WSLC="wslc.exe"
+  CONTAINER_CLI="wslc.exe"
 elif [[ -x "/mnt/c/Program Files/WSL/wslc.exe" ]]; then
-  WSLC="/mnt/c/Program Files/WSL/wslc.exe"
+  CONTAINER_CLI="/mnt/c/Program Files/WSL/wslc.exe"
 elif [[ -x "/c/Program Files/WSL/wslc.exe" ]]; then
-  WSLC="/c/Program Files/WSL/wslc.exe"
+  CONTAINER_CLI="/c/Program Files/WSL/wslc.exe"
+elif command -v podman >/dev/null 2>&1; then
+  CONTAINER_CLI="podman"
+elif command -v docker >/dev/null 2>&1; then
+  CONTAINER_CLI="docker"
 else
-  echo "Error: wslc.exe not found in PATH." >&2
+  echo "Error: No supported container runtime found (tried wslc.exe, podman, docker)." >&2
   exit 1
 fi
 
 for name in kafka-ui keycloak kafka postgres; do
-  "$WSLC" container stop "$name" >/dev/null 2>&1 || true
-  if "$WSLC" container rm -f "$name" >/dev/null 2>&1; then
+  "$CONTAINER_CLI" container stop "$name" >/dev/null 2>&1 || true
+  if "$CONTAINER_CLI" container rm -f "$name" >/dev/null 2>&1; then
     echo "Removed $name"
   fi
 done
 
-"$WSLC" network rm ecommerce-infra >/dev/null 2>&1 || true
+"$CONTAINER_CLI" network rm ecommerce-infra >/dev/null 2>&1 || true
 
 if [[ "$REMOVE_VOLUMES" == true ]]; then
-  if "$WSLC" volume rm ecommerce-pgdata >/dev/null 2>&1; then
+  if "$CONTAINER_CLI" volume rm ecommerce-pgdata >/dev/null 2>&1; then
     echo "Removed volume ecommerce-pgdata"
   fi
 fi

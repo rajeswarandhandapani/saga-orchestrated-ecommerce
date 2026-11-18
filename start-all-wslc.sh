@@ -22,12 +22,67 @@ for arg in "$@"; do
   esac
 done
 
+get_javac_major() {
+  local javac_bin=""
+  if [[ -n "${JAVA_HOME:-}" ]]; then
+    if [[ -x "$JAVA_HOME/bin/javac" ]]; then
+      javac_bin="$JAVA_HOME/bin/javac"
+    elif [[ -x "$JAVA_HOME/bin/javac.exe" ]]; then
+      javac_bin="$JAVA_HOME/bin/javac.exe"
+    fi
+  fi
+  if [[ -z "$javac_bin" ]]; then
+    javac_bin="$(command -v javac || command -v javac.exe || true)"
+  fi
+  [[ -n "$javac_bin" ]] || return 1
+  "$javac_bin" -version 2>&1 | sed -nE 's/.*javac[[:space:]]+(1\.)?([0-9]+).*/\2/p' | head -n1
+}
+
+JAVA_MAJOR="$(get_javac_major || true)"
+if [[ -z "$JAVA_MAJOR" || "$JAVA_MAJOR" -lt 25 ]]; then
+  for dir in \
+    "$HOME/.jdks/"*25* \
+    "$HOME/.sdkman/candidates/java/"*25* \
+    /Library/Java/JavaVirtualMachines/*25*/Contents/Home \
+    "$HOME/Library/Java/JavaVirtualMachines/"*25*/Contents/Home \
+    /usr/lib/jvm/*25* \
+    "/c/Program Files/Java/jdk-25"* \
+    "/c/Program Files/Eclipse Adoptium/jdk-25"* \
+    "/c/Program Files/Microsoft/jdk-25"* \
+    "/c/Program Files/Zulu/zulu-25"* \
+    "/c/Program Files/Amazon Corretto/jdk25"* \
+    "/c/Program Files/BellSoft/"*25* \
+    "$HOME/AppData/Local/Programs/Eclipse Adoptium/jdk-25"* \
+    "/mnt/c/Program Files/Java/jdk-25"* \
+    "/mnt/c/Program Files/Eclipse Adoptium/jdk-25"* \
+    "/mnt/c/Program Files/Microsoft/jdk-25"* \
+    "/mnt/c/Program Files/Zulu/zulu-25"* \
+    "/mnt/c/Program Files/Amazon Corretto/jdk25"* \
+    "/mnt/c/Program Files/BellSoft/"*25*; do
+    if [[ -d "$dir" && ( -x "$dir/bin/javac" || -x "$dir/bin/javac.exe" ) ]]; then
+      if command -v cygpath >/dev/null 2>&1; then
+        export JAVA_HOME="$(cygpath -w "$dir")"
+      else
+        export JAVA_HOME="$dir"
+      fi
+      export PATH="$dir/bin:$PATH"
+      echo "Using JDK 25 at $JAVA_HOME"
+      JAVA_MAJOR="$(get_javac_major || true)"
+      break
+    fi
+  done
+fi
+
 echo "=== [1/3] Starting infrastructure via wslc ==="
 ./start-infra-wslc.sh
 
 echo
 echo "=== [2/3] Starting Spring Boot services ==="
 if [[ -n "$SKIP_BUILD" ]]; then
+  ./start-services.sh --skip-build
+elif [[ -n "$JAVA_MAJOR" && "$JAVA_MAJOR" -lt 25 ]]; then
+  echo "JDK 25 not found (active JDK is $JAVA_MAJOR); building with -Djava.version=$JAVA_MAJOR..."
+  mvn -B -ntp -q package -DskipTests "-Djava.version=$JAVA_MAJOR"
   ./start-services.sh --skip-build
 else
   ./start-services.sh

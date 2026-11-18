@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Infrastructure only, using WSL native containers (wslc.exe) instead of Docker.
+# Infrastructure only, using native/local container CLI (wslc.exe on Windows, podman or docker on macOS/Linux).
 # Mirrors infra/compose.yml and start-infra.sh.
 set -euo pipefail
 
@@ -9,27 +9,40 @@ export MSYS2_ARG_CONV_EXCL="*"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$SCRIPT_DIR"
 
+IS_WSLC=false
 if command -v wslc.exe >/dev/null 2>&1; then
-  WSLC="wslc.exe"
+  CONTAINER_CLI="wslc.exe"
+  IS_WSLC=true
 elif [[ -x "/mnt/c/Program Files/WSL/wslc.exe" ]]; then
-  WSLC="/mnt/c/Program Files/WSL/wslc.exe"
+  CONTAINER_CLI="/mnt/c/Program Files/WSL/wslc.exe"
+  IS_WSLC=true
 elif [[ -x "/c/Program Files/WSL/wslc.exe" ]]; then
-  WSLC="/c/Program Files/WSL/wslc.exe"
+  CONTAINER_CLI="/c/Program Files/WSL/wslc.exe"
+  IS_WSLC=true
+elif command -v podman >/dev/null 2>&1; then
+  CONTAINER_CLI="podman"
+elif command -v docker >/dev/null 2>&1; then
+  CONTAINER_CLI="docker"
 else
-  echo "Error: wslc.exe not found. Update WSL (wsl --update) and ensure wslc.exe is in PATH." >&2
+  echo "Error: No supported container runtime found (tried wslc.exe, podman, docker)." >&2
   exit 1
 fi
+echo "Using container runtime: $CONTAINER_CLI"
 
-to_win_path() {
-  if command -v cygpath >/dev/null 2>&1; then
-    cygpath -w "$1"
-  elif command -v wslpath >/dev/null 2>&1; then
-    wslpath -w "$1"
+resolve_host_path() {
+  if [[ "$IS_WSLC" == true ]]; then
+    if command -v cygpath >/dev/null 2>&1; then
+      cygpath -w "$1"
+    elif command -v wslpath >/dev/null 2>&1; then
+      wslpath -w "$1"
+    else
+      local dir base
+      dir="$(cd "$(dirname "$1")" && pwd -W)"
+      base="$(basename "$1")"
+      printf '%s/%s\n' "$dir" "$base"
+    fi
   else
-    local dir base
-    dir="$(cd "$(dirname "$1")" && pwd -W)"
-    base="$(basename "$1")"
-    printf '%s/%s\n' "$dir" "$base"
+    printf '%s\n' "$1"
   fi
 }
 
@@ -38,30 +51,30 @@ REALM_JSON_REL="infra/keycloak/ecommerce-realm.json"
 [[ -f "$INIT_SQL_REL" ]] || { echo "Error: Missing $INIT_SQL_REL" >&2; exit 1; }
 [[ -f "$REALM_JSON_REL" ]] || { echo "Error: Missing $REALM_JSON_REL" >&2; exit 1; }
 
-HOST_INIT_SQL="$(to_win_path "$SCRIPT_DIR/$INIT_SQL_REL")"
-HOST_REALM_JSON="$(to_win_path "$SCRIPT_DIR/$REALM_JSON_REL")"
+HOST_INIT_SQL="$(resolve_host_path "$SCRIPT_DIR/$INIT_SQL_REL")"
+HOST_REALM_JSON="$(resolve_host_path "$SCRIPT_DIR/$REALM_JSON_REL")"
 
 NETWORK_NAME="ecommerce-infra"
 VOLUME_NAME="ecommerce-pgdata"
 
-if ! "$WSLC" network inspect "$NETWORK_NAME" >/dev/null 2>&1 &&
-   ! "$WSLC" network ls 2>/dev/null | grep -Eq "(^|[[:space:]])${NETWORK_NAME}([[:space:]]|$)"; then
+if ! "$CONTAINER_CLI" network inspect "$NETWORK_NAME" >/dev/null 2>&1 &&
+   ! "$CONTAINER_CLI" network ls 2>/dev/null | grep -Eq "(^|[[:space:]])${NETWORK_NAME}([[:space:]]|$)"; then
   echo "Creating network: $NETWORK_NAME"
-  "$WSLC" network create "$NETWORK_NAME" >/dev/null
+  "$CONTAINER_CLI" network create "$NETWORK_NAME" >/dev/null
 fi
 
-if ! "$WSLC" volume inspect "$VOLUME_NAME" >/dev/null 2>&1 &&
-   ! "$WSLC" volume ls -q 2>/dev/null | grep -Fxq "$VOLUME_NAME"; then
+if ! "$CONTAINER_CLI" volume inspect "$VOLUME_NAME" >/dev/null 2>&1 &&
+   ! "$CONTAINER_CLI" volume ls -q 2>/dev/null | grep -Fxq "$VOLUME_NAME"; then
   echo "Creating volume: $VOLUME_NAME"
-  "$WSLC" volume create "$VOLUME_NAME" >/dev/null
+  "$CONTAINER_CLI" volume create "$VOLUME_NAME" >/dev/null
 fi
 
 for name in kafka-ui keycloak kafka postgres; do
-  "$WSLC" container rm -f "$name" >/dev/null 2>&1 || true
+  "$CONTAINER_CLI" container rm -f "$name" >/dev/null 2>&1 || true
 done
 
 echo "Starting postgres (postgres:18.6)..."
-"$WSLC" run -d \
+"$CONTAINER_CLI" run -d \
   --name postgres \
   --network "$NETWORK_NAME" \
   -p 5433:5432 \
@@ -72,7 +85,7 @@ echo "Starting postgres (postgres:18.6)..."
   postgres:18.6 >/dev/null
 
 echo "Starting kafka (apache/kafka:4.3.1)..."
-"$WSLC" run -d \
+"$CONTAINER_CLI" run -d \
   --name kafka \
   --hostname kafka \
   --network "$NETWORK_NAME" \
@@ -93,7 +106,7 @@ echo "Starting kafka (apache/kafka:4.3.1)..."
   apache/kafka:4.3.1 >/dev/null
 
 echo "Starting keycloak (quay.io/keycloak/keycloak:26.8.0)..."
-"$WSLC" run -d \
+"$CONTAINER_CLI" run -d \
   --name keycloak \
   --network "$NETWORK_NAME" \
   -p 8180:8080 \
@@ -105,36 +118,36 @@ echo "Starting keycloak (quay.io/keycloak/keycloak:26.8.0)..."
 
 printf 'Waiting for postgres '
 for _ in {1..75}; do
-  if "$WSLC" exec postgres pg_isready -U postgres >/dev/null 2>&1; then
+  if "$CONTAINER_CLI" exec postgres pg_isready -U postgres >/dev/null 2>&1; then
     echo "UP"
     break
   fi
   printf '.'
   sleep 2
 done
-if ! "$WSLC" exec postgres pg_isready -U postgres >/dev/null 2>&1; then
+if ! "$CONTAINER_CLI" exec postgres pg_isready -U postgres >/dev/null 2>&1; then
   echo " FAILED" >&2
-  "$WSLC" container logs postgres >&2 || true
+  "$CONTAINER_CLI" container logs postgres >&2 || true
   exit 1
 fi
 
 printf 'Waiting for kafka '
 for _ in {1..75}; do
-  if "$WSLC" exec kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9192 >/dev/null 2>&1; then
+  if "$CONTAINER_CLI" exec kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9192 >/dev/null 2>&1; then
     echo "UP"
     break
   fi
   printf '.'
   sleep 2
 done
-if ! "$WSLC" exec kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9192 >/dev/null 2>&1; then
+if ! "$CONTAINER_CLI" exec kafka /opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9192 >/dev/null 2>&1; then
   echo " FAILED" >&2
-  "$WSLC" container logs kafka >&2 || true
+  "$CONTAINER_CLI" container logs kafka >&2 || true
   exit 1
 fi
 
 echo "Starting kafka-ui (kafbat/kafka-ui:v1.5.0)..."
-"$WSLC" run -d \
+"$CONTAINER_CLI" run -d \
   --name kafka-ui \
   --network "$NETWORK_NAME" \
   -p 8085:8080 \
@@ -146,7 +159,7 @@ keycloak_ready() {
   if command -v curl >/dev/null 2>&1; then
     curl -fsS http://localhost:8180/realms/ecommerce >/dev/null 2>&1
   else
-    "$WSLC" exec keycloak /bin/bash -c "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3" >/dev/null 2>&1
+    "$CONTAINER_CLI" exec keycloak /bin/bash -c "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n' >&3 && grep -q '\"UP\"' <&3" >/dev/null 2>&1
   fi
 }
 
@@ -161,7 +174,7 @@ for _ in {1..150}; do
 done
 if ! keycloak_ready; then
   echo " FAILED" >&2
-  "$WSLC" container logs keycloak >&2 || true
+  "$CONTAINER_CLI" container logs keycloak >&2 || true
   exit 1
 fi
 

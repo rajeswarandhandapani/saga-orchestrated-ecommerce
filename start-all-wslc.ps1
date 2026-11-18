@@ -28,6 +28,63 @@ if (-not $SkipBuild -and -not (Get-Command "mvn" -ErrorAction SilentlyContinue))
     throw "mvn not found in PATH."
 }
 
+function Get-JavacMajorVersion {
+    $javacExe = $null
+    if ($env:JAVA_HOME) {
+        $candidate = Join-Path $env:JAVA_HOME "bin\javac.exe"
+        if (Test-Path $candidate) {
+            $javacExe = $candidate
+        }
+    }
+    if (-not $javacExe) {
+        $cmd = Get-Command "javac" -ErrorAction SilentlyContinue
+        if ($cmd) {
+            $javacExe = $cmd.Source
+        }
+    }
+    if (-not $javacExe) {
+        return $null
+    }
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $verOut = (& $javacExe -version 2>&1) -join " "
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+    if ($verOut -match 'javac\s+(?:1\.)?(\d+)') {
+        return [int]$Matches[1]
+    }
+    return $null
+}
+
+$javaMajor = Get-JavacMajorVersion
+if ($null -eq $javaMajor -or $javaMajor -lt 25) {
+    $jdkPatterns = @(
+        (Join-Path $env:ProgramFiles "Java\jdk-25*"),
+        (Join-Path $env:ProgramFiles "Eclipse Adoptium\jdk-25*"),
+        (Join-Path $env:ProgramFiles "Microsoft\jdk-25*"),
+        (Join-Path $env:ProgramFiles "Zulu\zulu-25*"),
+        (Join-Path $env:ProgramFiles "Amazon Corretto\jdk25*"),
+        (Join-Path $env:ProgramFiles "BellSoft\*25*"),
+        (Join-Path $env:USERPROFILE ".jdks\*25*"),
+        (Join-Path $env:LOCALAPPDATA "Programs\Eclipse Adoptium\jdk-25*")
+    )
+    foreach ($pattern in $jdkPatterns) {
+        $found = Get-Item -Path $pattern -ErrorAction SilentlyContinue |
+            Where-Object { Test-Path (Join-Path $_.FullName "bin\javac.exe") } |
+            Sort-Object Name -Descending |
+            Select-Object -First 1
+        if ($found) {
+            $env:JAVA_HOME = $found.FullName
+            $env:PATH = "$(Join-Path $found.FullName 'bin');$env:PATH"
+            Write-Host "Using JDK 25 at $($env:JAVA_HOME)"
+            $javaMajor = Get-JavacMajorVersion
+            break
+        }
+    }
+}
+
 function Test-HttpReady {
     param([string]$Uri)
     try {
@@ -46,10 +103,18 @@ Write-Host "=== [2/3] Starting Spring Boot services ==="
 New-Item -ItemType Directory -Force -Path $LogDir, $PidDir, $RunDir | Out-Null
 
 if (-not $SkipBuild) {
-    Write-Host "Building Maven modules (skipping tests)..."
+    if ($null -eq $javaMajor) {
+        throw "javac not found in JAVA_HOME or PATH. Install JDK 25 (or JDK 17+) and ensure JAVA_HOME/PATH are set."
+    }
+    $targetRelease = [Math]::Min($javaMajor, 25)
+    if ($targetRelease -lt 25) {
+        Write-Host "JDK 25 not found (active JDK is $javaMajor); building with -Djava.version=$targetRelease..."
+    } else {
+        Write-Host "Building Maven modules (skipping tests)..."
+    }
     Push-Location $RepoRoot
     try {
-        & mvn -B -ntp -q package -DskipTests
+        & mvn -B -ntp -q package -DskipTests "-Djava.version=$targetRelease"
         if ($LASTEXITCODE -ne 0) {
             throw "Maven build failed with exit code $LASTEXITCODE"
         }
