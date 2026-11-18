@@ -4,17 +4,19 @@ import { RouterLink } from '@angular/router';
 import { switchMap, timer } from 'rxjs';
 import { AdminApi } from './admin.api';
 import { Saga } from '../orders/orders.api';
+import { SagaDelayControl } from '../orders/saga-delay-control';
 import { errorMessage } from '../../shared/errors';
 
 @Component({
   selector: 'app-saga-monitor-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink],
+  imports: [CurrencyPipe, DatePipe, RouterLink, SagaDelayControl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head">
       <h1>Saga monitor</h1>
       <p class="muted">Latest 100 PlaceOrder sagas, refreshed every 3 seconds.</p>
     </header>
+    <app-saga-delay-control />
     @if (error()) {
       <p class="alert error">{{ error() }}</p>
     }

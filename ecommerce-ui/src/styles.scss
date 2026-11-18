@@ -110,3 +110,13 @@ nav a.active { color: var(--text); border-color: var(--accent); }
 .step.comp { border-color: var(--bad); background: var(--bad-bg); }
 .step .time { font-family: ui-monospace, monospace; font-size: 0.75rem; color: var(--muted); }
 .step .kind { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); width: 4.5rem; }
+
+.delay-bar {
+  display: flex; flex-direction: column; gap: 0.5rem;
+  padding: 0.65rem 0.75rem; margin-bottom: 0.9rem;
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+}
+.delay-summary, .delay-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+.delay-custom { display: inline-flex; align-items: center; gap: 0.35rem; margin-left: auto; }
+.delay-input { width: 4.5rem; padding: 0.25rem 0.4rem; }
+.delay-error { margin: 0; padding: 0.4rem 0.6rem; }

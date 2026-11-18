@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Subscription, catchError, forkJoin, of, switchMap, takeWhile, timer } from 'rxjs';
 import { FINAL_SAGA_STATES, Order, OrdersApi, Saga } from './orders.api';
+import { SagaDelayControl } from './saga-delay-control';
 import { SagaTimeline } from './saga-timeline';
 import { errorMessage } from '../../shared/errors';
 
@@ -12,7 +13,7 @@ import { errorMessage } from '../../shared/errors';
  */
 @Component({
   selector: 'app-order-detail-page',
-  imports: [CurrencyPipe, DatePipe, RouterLink, SagaTimeline],
+  imports: [CurrencyPipe, DatePipe, RouterLink, SagaDelayControl, SagaTimeline],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <p><a routerLink="/orders">← My orders</a></p>
@@ -57,6 +58,7 @@ import { errorMessage } from '../../shared/errors';
         </section>
         <section class="panel">
           <h2>Saga orchestrator</h2>
+          <app-saga-delay-control />
           @if (saga(); as s) {
             <app-saga-timeline [saga]="s" />
           } @else {
@@ -75,9 +77,24 @@ export class OrderDetailPage implements OnInit {
   readonly saga = signal<Saga | null>(null);
   readonly error = signal('');
   readonly cancelling = signal(false);
-  readonly done = computed(
-    () => this.order()?.status !== 'PENDING' && FINAL_SAGA_STATES.includes(this.saga()?.state ?? ''),
-  );
+  readonly done = computed(() => {
+    const o = this.order();
+    const s = this.saga();
+    if (!o || o.status === 'PENDING' || !s || !FINAL_SAGA_STATES.includes(s.state)) {
+      return false;
+    }
+    const messages = new Set(s.steps.map((step) => step.message));
+    if (s.state === 'COMPLETED') {
+      return messages.has('OrderConfirmed') && messages.has('ReservationCommitted');
+    }
+    if (s.state === 'REJECTED' || s.state === 'COMPENSATED') {
+      return messages.has('OrderRejected');
+    }
+    if (s.state === 'CANCELLED') {
+      return messages.has('OrderCancelled');
+    }
+    return true;
+  });
   readonly polling = signal(true);
 
   constructor() {

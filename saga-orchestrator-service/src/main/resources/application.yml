@@ -52,3 +52,5 @@ logging:
 saga:
   # A saga that waits longer than this for a reply is marked to abort (compensate on next reply)
   step-timeout: 60s
+  # Artificial total delay across the main saga steps (ReserveInventory, AuthorizePayment) for learning/testing
+  delay: ${SAGA_DELAY:40s}

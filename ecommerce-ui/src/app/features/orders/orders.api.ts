@@ -45,6 +45,11 @@ export interface Saga {
   steps: SagaStep[];
 }
 
+export interface SagaDelayConfig {
+  delaySeconds: number;
+  stepDelaySeconds: number;
+}
+
 export const FINAL_SAGA_STATES = ['COMPLETED', 'REJECTED', 'COMPENSATED', 'CANCELLED'];
 
 @Injectable({ providedIn: 'root' })
@@ -69,5 +74,13 @@ export class OrdersApi {
 
   saga(orderId: string) {
     return this.http.get<Saga>(`/api/sagas/order/${orderId}`);
+  }
+
+  getDelay() {
+    return this.http.get<SagaDelayConfig>('/api/sagas/config/delay');
+  }
+
+  setDelay(delaySeconds: number) {
+    return this.http.put<SagaDelayConfig>('/api/sagas/config/delay', { delaySeconds });
   }
 }

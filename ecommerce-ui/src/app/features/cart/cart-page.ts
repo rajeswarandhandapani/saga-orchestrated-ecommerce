@@ -3,12 +3,13 @@ import { CurrencyPipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { CartStore } from './cart.store';
 import { OrdersApi } from '../orders/orders.api';
+import { SagaDelayControl } from '../orders/saga-delay-control';
 import { AuthService } from '../../core/auth/auth.service';
 import { errorMessage } from '../../shared/errors';
 
 @Component({
   selector: 'app-cart-page',
-  imports: [CurrencyPipe, RouterLink],
+  imports: [CurrencyPipe, RouterLink, SagaDelayControl],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="page-head">
@@ -45,6 +46,9 @@ import { errorMessage } from '../../shared/errors';
       }
       @if (error()) {
         <p class="alert error">{{ error() }}</p>
+      }
+      @if (auth.isAuthenticated()) {
+        <app-saga-delay-control />
       }
       <div class="actions">
         <button class="btn ghost" (click)="cart.clear()">Clear</button>

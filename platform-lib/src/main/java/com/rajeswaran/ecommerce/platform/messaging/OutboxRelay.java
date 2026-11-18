@@ -41,7 +41,7 @@ public class OutboxRelay {
         tx.executeWithoutResult(status -> {
             var rows = jdbc.query("""
                             SELECT id, topic, message_key, message_type, payload, correlation_id
-                            FROM outbox_message WHERE published_at IS NULL
+                            FROM outbox_message WHERE published_at IS NULL AND created_at <= now()
                             ORDER BY created_at LIMIT 100 FOR UPDATE SKIP LOCKED""",
                     (rs, i) -> new Row(rs.getObject(1, UUID.class), rs.getString(2), rs.getString(3),
                             rs.getString(4), rs.getString(5), rs.getString(6)));

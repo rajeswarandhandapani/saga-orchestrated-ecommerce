@@ -24,10 +24,12 @@ class SagaTimeoutWatcher {
     private static final Logger log = LoggerFactory.getLogger(SagaTimeoutWatcher.class);
 
     private final SagaRepository sagas;
+    private final SagaDelaySettings delaySettings;
     private final Duration timeout;
 
-    SagaTimeoutWatcher(SagaRepository sagas, @Value("${saga.step-timeout:60s}") Duration timeout) {
+    SagaTimeoutWatcher(SagaRepository sagas, SagaDelaySettings delaySettings, @Value("${saga.step-timeout:60s}") Duration timeout) {
         this.sagas = sagas;
+        this.delaySettings = delaySettings;
         this.timeout = timeout;
     }
 
@@ -35,9 +37,10 @@ class SagaTimeoutWatcher {
     @Transactional
     public void flagTimedOutSagas() {
         var waiting = EnumSet.of(SagaState.AWAITING_RESERVATION, SagaState.AWAITING_PAYMENT);
-        for (var saga : sagas.findByStateInAndAbortRequestedFalseAndUpdatedAtBefore(waiting, Instant.now().minus(timeout))) {
+        Duration effectiveTimeout = timeout.plus(delaySettings.stepDelay());
+        for (var saga : sagas.findByStateInAndAbortRequestedFalseAndUpdatedAtBefore(waiting, Instant.now().minus(effectiveTimeout))) {
             log.warn("Saga {} for order {} timed out in {}", saga.id(), saga.orderId(), saga.state());
-            PlaceOrderSaga.abort(saga, "Timed out after " + timeout.toSeconds() + "s in " + saga.state());
+            PlaceOrderSaga.abort(saga, "Timed out after " + effectiveTimeout.toSeconds() + "s in " + saga.state());
         }
     }
 }

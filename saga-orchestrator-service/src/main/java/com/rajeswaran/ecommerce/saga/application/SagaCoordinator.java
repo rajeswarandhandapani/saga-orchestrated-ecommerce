@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.List;
 
 /**
@@ -32,10 +33,12 @@ public class SagaCoordinator {
 
     private final SagaRepository sagas;
     private final OutboxPublisher outbox;
+    private final SagaDelaySettings delaySettings;
 
-    public SagaCoordinator(SagaRepository sagas, OutboxPublisher outbox) {
+    public SagaCoordinator(SagaRepository sagas, OutboxPublisher outbox, SagaDelaySettings delaySettings) {
         this.sagas = sagas;
         this.outbox = outbox;
+        this.delaySettings = delaySettings;
     }
 
     public void on(Message message) {
@@ -49,20 +52,21 @@ public class SagaCoordinator {
             }
             PlaceOrderSaga.Started started = PlaceOrderSaga.start(placed);
             sagas.save(started.saga());
-            dispatch(started.commands());
+            dispatch(started.saga(), started.commands());
             return;
         }
         sagas.findByOrderId(event.orderId()).ifPresentOrElse(saga -> {
             List<Command> commands = PlaceOrderSaga.on(saga, event);
             sagas.save(saga);
-            dispatch(commands);
+            dispatch(saga, commands);
             log.info("Saga {} order {} now {}", saga.id(), saga.orderId(), saga.state());
         }, () -> log.warn("No saga for order {} - ignoring {}", event.orderId(), event.getClass().getSimpleName()));
     }
 
-    private void dispatch(List<Command> commands) {
+    private void dispatch(SagaInstance saga, List<Command> commands) {
+        Duration delay = saga.state().isFinal() ? Duration.ZERO : delaySettings.stepDelay();
         for (Command command : commands) {
-            outbox.append(topicFor(command), command);
+            outbox.append(topicFor(command), command, delay);
         }
     }
 

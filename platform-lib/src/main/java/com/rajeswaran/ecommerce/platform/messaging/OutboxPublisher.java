@@ -7,6 +7,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.util.UUID;
 
 /**
@@ -25,10 +26,26 @@ public class OutboxPublisher {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public void append(String topic, Message message) {
+        append(topic, message, Duration.ZERO);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void append(String topic, Message message, Duration delay) {
+        long delayMs = (delay == null || delay.isNegative()) ? 0L : delay.toMillis();
         jdbc.update("""
-                        INSERT INTO outbox_message (id, topic, message_key, message_type, payload, correlation_id)
-                        VALUES (?, ?, ?, ?, ?, ?)""",
+                        INSERT INTO outbox_message (id, topic, message_key, message_type, payload, correlation_id, created_at)
+                        VALUES (?, ?, ?, ?, ?, ?, now() + (? * interval '1 millisecond'))""",
                 UUID.randomUUID(), topic, message.orderId().toString(), MessageTypes.nameOf(message),
-                codec.encode(message), MDC.get(MessageHeaders.CORRELATION_MDC_KEY));
+                codec.encode(message), MDC.get(MessageHeaders.CORRELATION_MDC_KEY), delayMs);
+    }
+
+    /** Brings forward pending unpublished outbox rows so lowering the delay takes effect immediately. */
+    @Transactional
+    public void reschedulePending(Duration maxDelay) {
+        long delayMs = (maxDelay == null || maxDelay.isNegative()) ? 0L : maxDelay.toMillis();
+        jdbc.update("""
+                UPDATE outbox_message
+                SET created_at = LEAST(created_at, now() + (? * interval '1 millisecond'))
+                WHERE published_at IS NULL""", delayMs);
     }
 }

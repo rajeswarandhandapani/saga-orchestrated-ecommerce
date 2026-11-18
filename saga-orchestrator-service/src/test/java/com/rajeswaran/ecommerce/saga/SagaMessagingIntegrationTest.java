@@ -17,7 +17,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@SpringBootTest(properties = "eureka.client.enabled=false")
+@SpringBootTest(properties = {"eureka.client.enabled=false", "saga.delay=0s"})
 class SagaMessagingIntegrationTest extends MessagingIntegrationTest {
 
     @Test
