@@ -1,0 +1,11 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="All Backend Services" type="CompoundRunConfigurationType">
+    <toRun name="01 - service-discovery (9761)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="02 - inventory-service (9002)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="03 - payment-service (9003)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="04 - order-service (9001)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="05 - saga-orchestrator-service (9004)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="06 - api-gateway (9000)" type="SpringBootApplicationConfigurationType" />
+    <method v="2" />
+  </configuration>
+</component>
