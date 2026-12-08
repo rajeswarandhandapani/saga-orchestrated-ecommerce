@@ -33,10 +33,10 @@ import java.util.UUID;
 public abstract class MessagingIntegrationTest {
 
     @ServiceConnection
-    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:18.6");
+    protected static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:19.0");
 
     @ServiceConnection
-    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.3.1");
+    protected static final KafkaContainer KAFKA = new KafkaContainer("apache/kafka:4.4.0");
 
     static {
         POSTGRES.start();

@@ -38,7 +38,7 @@ The repository has **8 Maven modules**, an **Angular SPA**, and **local infra de
 | `inventory-service/` | **Inventory context** (`:9002`, DB `inventory`) | `StockItem.java`, `Reservation.java`, `InventoryCommandHandler.java`, `ProductController.java`, `StockAdminController.java` |
 | `payment-service/` | **Payments context** (`:9003`, DB `payments`) | `Payment.java`, `PaymentCommandHandler.java`, `FakePaymentGateway.java`, `PaymentController.java` |
 | `saga-orchestrator-service/` | **PlaceOrder process manager** (`:9004`, DB `sagas`) | `PlaceOrderSaga.java`, `SagaCoordinator.java`, `SagaDelaySettings.java`, `SagaTimeoutWatcher.java` |
-| `ecommerce-ui/` | Angular 22.2 SPA (`:4300`, standalone, signals, zoneless, Vitest) | `src/app/app.routes.ts`, `src/app/features/` |
+| `ecommerce-ui/` | Angular 22.3 SPA (`:4300`, standalone, signals, zoneless, Vitest) | `src/app/app.routes.ts`, `src/app/features/` |
 | `infra/` | Docker Compose, PostgreSQL init SQL, Keycloak `ecommerce` realm export | `infra/compose.yml`, `infra/postgres/init.sql`, `infra/keycloak/ecommerce-realm.json` |
 
 ---

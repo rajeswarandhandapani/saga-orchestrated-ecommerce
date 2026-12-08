@@ -73,7 +73,7 @@ for name in kafka-ui keycloak kafka postgres; do
   "$CONTAINER_CLI" container rm -f "$name" >/dev/null 2>&1 || true
 done
 
-echo "Starting postgres (postgres:18.6)..."
+echo "Starting postgres (postgres:19.0)..."
 "$CONTAINER_CLI" run -d \
   --name postgres \
   --network "$NETWORK_NAME" \
@@ -82,9 +82,9 @@ echo "Starting postgres (postgres:18.6)..."
   -e POSTGRES_PASSWORD=postgres \
   -v "${HOST_INIT_SQL}:/docker-entrypoint-initdb.d/init.sql:ro" \
   -v "${VOLUME_NAME}:/var/lib/postgresql" \
-  postgres:18.6 >/dev/null
+  postgres:19.0 >/dev/null
 
-echo "Starting kafka (apache/kafka:4.3.1)..."
+echo "Starting kafka (apache/kafka:4.4.0)..."
 "$CONTAINER_CLI" run -d \
   --name kafka \
   --hostname kafka \
@@ -103,9 +103,9 @@ echo "Starting kafka (apache/kafka:4.3.1)..."
   -e KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1 \
   -e KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0 \
   -e KAFKA_NUM_PARTITIONS=3 \
-  apache/kafka:4.3.1 >/dev/null
+  apache/kafka:4.4.0 >/dev/null
 
-echo "Starting keycloak (quay.io/keycloak/keycloak:26.8.0)..."
+echo "Starting keycloak (quay.io/keycloak/keycloak:26.8.2)..."
 "$CONTAINER_CLI" run -d \
   --name keycloak \
   --network "$NETWORK_NAME" \
@@ -113,7 +113,7 @@ echo "Starting keycloak (quay.io/keycloak/keycloak:26.8.0)..."
   -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \
   -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin \
   -v "${HOST_REALM_JSON}:/opt/keycloak/data/import/ecommerce-realm.json:ro" \
-  quay.io/keycloak/keycloak:26.8.0 \
+  quay.io/keycloak/keycloak:26.8.2 \
   start-dev --import-realm --health-enabled=true >/dev/null
 
 printf 'Waiting for postgres '
@@ -146,14 +146,14 @@ if ! "$CONTAINER_CLI" exec kafka /opt/kafka/bin/kafka-broker-api-versions.sh --b
   exit 1
 fi
 
-echo "Starting kafka-ui (kafbat/kafka-ui:v1.5.0)..."
+echo "Starting kafka-ui (kafbat/kafka-ui:v1.5.1)..."
 "$CONTAINER_CLI" run -d \
   --name kafka-ui \
   --network "$NETWORK_NAME" \
   -p 8085:8080 \
   -e KAFKA_CLUSTERS_0_NAME=ecommerce \
   -e KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:19092 \
-  kafbat/kafka-ui:v1.5.0 >/dev/null
+  kafbat/kafka-ui:v1.5.1 >/dev/null
 
 keycloak_ready() {
   if command -v curl >/dev/null 2>&1; then

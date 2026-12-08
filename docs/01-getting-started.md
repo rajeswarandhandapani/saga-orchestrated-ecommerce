@@ -21,11 +21,11 @@ In a single monolith with one database, you might wrap all three in one database
 | Component | Version / Details |
 |---|---|
 | **Java** | 25 configured in `pom.xml` (WSLc scripts auto-detect JDK 25 or fall back to `-Djava.version=<active>`, e.g. JDK 21) |
-| **Spring Boot / Spring Cloud** | `4.1.1` / `2025.1.3` (Spring Cloud Gateway WebFlux, Eureka, LoadBalancer) |
-| **Apache Kafka** | `apache/kafka:4.3.1` (KRaft mode, 3 partitions) + `kafbat/kafka-ui:v1.5.0` |
-| **PostgreSQL** | `postgres:18.6` (port `5433`, four isolated databases: `orders`, `inventory`, `payments`, `sagas`) |
-| **Keycloak** | `quay.io/keycloak/keycloak:26.8.0` (realm `ecommerce` auto-imported from `infra/keycloak/ecommerce-realm.json`) |
-| **Angular UI** | `22.2` (standalone components, signals, zoneless, Vitest) |
+| **Spring Boot / Spring Cloud** | `4.2.0` / `2026.0.0` (Spring Cloud Gateway WebFlux, Eureka, LoadBalancer) |
+| **Apache Kafka** | `apache/kafka:4.4.0` (KRaft mode, 3 partitions) + `kafbat/kafka-ui:v1.5.1` |
+| **PostgreSQL** | `postgres:19.0` (port `5433`, four isolated databases: `orders`, `inventory`, `payments`, `sagas`) |
+| **Keycloak** | `quay.io/keycloak/keycloak:26.8.2` (realm `ecommerce` auto-imported from `infra/keycloak/ecommerce-realm.json`) |
+| **Angular UI** | `22.3` (standalone components, signals, zoneless, Vitest) |
 
 ---
 

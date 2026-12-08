@@ -71,7 +71,7 @@ Even if a new message ID arrives for an already-completed operation (such as a r
 
 ## 4. Database-per-Service & Flyway Schema Ownership
 
-All 4 databases live in one PostgreSQL `18.6` instance (port `5433`, initialized by `infra/postgres/init.sql`), each with its own schema, database user, and `hibernate.ddl-auto: validate`:
+All 4 databases live in one PostgreSQL `19.0` instance (port `5433`, initialized by `infra/postgres/init.sql`), each with its own schema, database user, and `hibernate.ddl-auto: validate`:
 
 | Service | Database | Credentials | Flyway Locations | Domain Tables (plus `outbox_message` & `processed_message` from `platform`) |
 |---|---|---|---|---|

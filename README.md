@@ -6,11 +6,11 @@ Three contexts (Ordering, Inventory, Payments) each own their model and database
 | | Version |
 |---|---|
 | Java | 25 |
-| Spring Boot / Spring Cloud | 4.1.1 / 2025.1.3 (Gateway, Eureka, LoadBalancer) |
-| Kafka (KRaft) | `apache/kafka:4.3.1` + `kafbat/kafka-ui:v1.5.0` |
-| Keycloak | `quay.io/keycloak/keycloak:26.8.0` |
-| PostgreSQL | `postgres:18.6` (one database per context) |
-| Angular | 22.2 (standalone, signals, zoneless, Vitest) |
+| Spring Boot / Spring Cloud | 4.2.0 / 2026.0.0 (Gateway, Eureka, LoadBalancer) |
+| Kafka (KRaft) | `apache/kafka:4.4.0` + `kafbat/kafka-ui:v1.5.1` |
+| Keycloak | `quay.io/keycloak/keycloak:26.8.2` |
+| PostgreSQL | `postgres:19.0` (one database per context) |
+| Angular | 22.3 (standalone, signals, zoneless, Vitest) |
 
 ## Read these first
 Start with the **Beginner-to-Hero learning guide** in [docs/README.md](docs/README.md):

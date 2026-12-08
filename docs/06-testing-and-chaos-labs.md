@@ -30,7 +30,7 @@ npm test
 npm run build
 ```
 
-### Integration Tests (Real PostgreSQL `18.6` + Kafka `4.3.1` via Testcontainers)
+### Integration Tests (Real PostgreSQL `19.0` + Kafka `4.4.0` via Testcontainers)
 
 Each service has a `*MessagingIntegrationTest` extending `platform-lib`'s `MessagingIntegrationTest` harness:
 - `OrderMessagingIntegrationTest`

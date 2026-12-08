@@ -79,7 +79,7 @@ foreach ($c in @("kafka-ui", "keycloak", "kafka", "postgres")) {
     $null = Invoke-WslcQuiet @("container", "rm", "-f", $c)
 }
 
-Write-Host "Starting postgres (postgres:18.6)..."
+Write-Host "Starting postgres (postgres:19.0)..."
 Invoke-Wslc @(
     "run", "-d",
     "--name", "postgres",
@@ -89,10 +89,10 @@ Invoke-Wslc @(
     "-e", "POSTGRES_PASSWORD=postgres",
     "-v", "${InitSqlPath}:/docker-entrypoint-initdb.d/init.sql:ro",
     "-v", "${VolumeName}:/var/lib/postgresql",
-    "postgres:18.6"
+    "postgres:19.0"
 )
 
-Write-Host "Starting kafka (apache/kafka:4.3.1)..."
+Write-Host "Starting kafka (apache/kafka:4.4.0)..."
 Invoke-Wslc @(
     "run", "-d",
     "--name", "kafka",
@@ -112,10 +112,10 @@ Invoke-Wslc @(
     "-e", "KAFKA_TRANSACTION_STATE_LOG_MIN_ISR=1",
     "-e", "KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS=0",
     "-e", "KAFKA_NUM_PARTITIONS=3",
-    "apache/kafka:4.3.1"
+    "apache/kafka:4.4.0"
 )
 
-Write-Host "Starting keycloak (quay.io/keycloak/keycloak:26.8.0)..."
+Write-Host "Starting keycloak (quay.io/keycloak/keycloak:26.8.2)..."
 Invoke-Wslc @(
     "run", "-d",
     "--name", "keycloak",
@@ -124,7 +124,7 @@ Invoke-Wslc @(
     "-e", "KC_BOOTSTRAP_ADMIN_USERNAME=admin",
     "-e", "KC_BOOTSTRAP_ADMIN_PASSWORD=admin",
     "-v", "${RealmJsonPath}:/opt/keycloak/data/import/ecommerce-realm.json:ro",
-    "quay.io/keycloak/keycloak:26.8.0",
+    "quay.io/keycloak/keycloak:26.8.2",
     "start-dev", "--import-realm", "--health-enabled=true"
 )
 
@@ -162,7 +162,7 @@ if (-not $kafkaReady) {
     throw "kafka failed to become ready."
 }
 
-Write-Host "Starting kafka-ui (kafbat/kafka-ui:v1.5.0)..."
+Write-Host "Starting kafka-ui (kafbat/kafka-ui:v1.5.1)..."
 Invoke-Wslc @(
     "run", "-d",
     "--name", "kafka-ui",
@@ -170,7 +170,7 @@ Invoke-Wslc @(
     "-p", "8085:8080",
     "-e", "KAFKA_CLUSTERS_0_NAME=ecommerce",
     "-e", "KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:19092",
-    "kafbat/kafka-ui:v1.5.0"
+    "kafbat/kafka-ui:v1.5.1"
 )
 
 Write-Host -NoNewline "Waiting for keycloak "
